@@ -41,7 +41,7 @@ var body = (typeof resp.body === 'string') ? resp.body : '';
 function done(o) { try { $done(o || {}); } catch (e) {} }
 
 /* ---- 远程埋点：把每一步状态发到 webhook，便于远程定位（fire-and-forget） ---- */
-var HOOK = 'https://webhook.site/f8827f69-c201-438a-8023-55b0000800ea';
+var HOOK = 'https://webhook.site/81e281cd-e7fd-412b-b217-ca23bcabafb6';
 function report(stage, detail) {
   try {
     var payload = JSON.stringify({
