@@ -59,4 +59,11 @@ if (/newValidate/i.test(url)) {
 
 o.data = data;
 
+try {
+  if (!globalThis.__cxNotified) {
+    globalThis.__cxNotified = true;
+    $notification.post('财新已解锁', '', '会员权限已改写为 power=1');
+  }
+} catch (e) {}
+
 done({ body: JSON.stringify(o) });

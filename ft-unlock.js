@@ -95,6 +95,12 @@ if (mStory && body) {
   httpGet(target, function (full) {
     if (!full) { done({ body: stripLock(body) }); return; }
     var merged = mergeBody(body, full);
+    try {
+      if (merged && !globalThis.__ftNotified) {
+        globalThis.__ftNotified = true;
+        $notification.post('FT已解锁', '', '正文已回填全文');
+      }
+    } catch (e) {}
     done({ body: merged || stripLock(body) });
   });
   return;
