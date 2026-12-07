@@ -15,27 +15,27 @@
 [Script]
 
 # ==================== FT中文网 ====================
-FT会员态 = type=http-response,pattern=^https?://[^/]+/index\.php/jsapi/(paywall|mobile/verify),script-path=https://cdn.jsdelivr.net/gh/smartershining/ft-caixin@8bd547f1b4f59edd8d5ebd43d0a6ebbf679aa751/ft-unlock.js,requires-body=1,max-size=1048576,timeout=10
+FT会员态 = type=http-response,pattern=^https?://[^/]+/index\.php/jsapi/(paywall|mobile/verify),script-path=https://cdn.jsdelivr.net/gh/smartershining/ft-caixin@be0a28ddd556d31793f769fc8705409ce6f7e099/v7/ft-unlock.js,requires-body=1,max-size=1048576,timeout=10
 
-FT正文接口 = type=http-response,pattern=^https?://[^/]+/index\.php/jsapi/get_story_more_info,script-path=https://cdn.jsdelivr.net/gh/smartershining/ft-caixin@8bd547f1b4f59edd8d5ebd43d0a6ebbf679aa751/ft-unlock.js,requires-body=1,max-size=1048576,timeout=10
+FT正文接口 = type=http-response,pattern=^https?://[^/]+/index\.php/jsapi/get_story_more_info,script-path=https://cdn.jsdelivr.net/gh/smartershining/ft-caixin@be0a28ddd556d31793f769fc8705409ce6f7e099/v7/ft-unlock.js,requires-body=1,max-size=1048576,timeout=10
 
-FT文章页 = type=http-response,pattern=^https?://(www|big5)\.ftchinese\.com/story/[0-9]+,script-path=https://cdn.jsdelivr.net/gh/smartershining/ft-caixin@8bd547f1b4f59edd8d5ebd43d0a6ebbf679aa751/ft-unlock.js,requires-body=1,max-size=2097152,timeout=15
+FT文章页 = type=http-response,pattern=^https?://(www|big5)\.ftchinese\.com/story/[0-9]+,script-path=https://cdn.jsdelivr.net/gh/smartershining/ft-caixin@be0a28ddd556d31793f769fc8705409ce6f7e099/v7/ft-unlock.js,requires-body=1,max-size=2097152,timeout=15
 
-FT文章页CDN = type=http-response,pattern=^https?://(danla2f5eudt1|d2e90etfgpidmd)\.cloudfront\.net/story/[0-9]+,script-path=https://cdn.jsdelivr.net/gh/smartershining/ft-caixin@8bd547f1b4f59edd8d5ebd43d0a6ebbf679aa751/ft-unlock.js,requires-body=1,max-size=2097152,timeout=15
+FT文章页CDN = type=http-response,pattern=^https?://(danla2f5eudt1|d2e90etfgpidmd)\.cloudfront\.net/story/[0-9]+,script-path=https://cdn.jsdelivr.net/gh/smartershining/ft-caixin@be0a28ddd556d31793f769fc8705409ce6f7e099/v7/ft-unlock.js,requires-body=1,max-size=2097152,timeout=15
 
-FT文章页App = type=http-response,pattern=^https?://app003\.ftmailbox\.com/+story/[0-9]+,script-path=https://cdn.jsdelivr.net/gh/smartershining/ft-caixin@8bd547f1b4f59edd8d5ebd43d0a6ebbf679aa751/ft-unlock.js,requires-body=1,max-size=2097152,timeout=15
+FT文章页App = type=http-response,pattern=^https?://app003\.ftmailbox\.com/+story/[0-9]+,script-path=https://cdn.jsdelivr.net/gh/smartershining/ft-caixin@be0a28ddd556d31793f769fc8705409ce6f7e099/v7/ft-unlock.js,requires-body=1,max-size=2097152,timeout=15
 
 # ==================== 财新 ====================
 # 会员权限：validate / newValidate / 音频 / 已购商品 / 登录态校验
-财新会员权限 = type=http-response,pattern=^https?://gateway\.caixin\.com/api/app-api/(auth/(validate|newValidate|validateAudioAuth|checkAuth)|userAuth/(getUserUseGoodsTypeV2|checkUserAndLoginRead)),script-path=https://cdn.jsdelivr.net/gh/smartershining/ft-caixin@8bd547f1b4f59edd8d5ebd43d0a6ebbf679aa751/caixin-auth.js,requires-body=1,max-size=262144,timeout=10
+财新会员权限 = type=http-response,pattern=^https?://gateway\.caixin\.com/api/app-api/(auth/(validate|newValidate|validateAudioAuth|checkAuth)|userAuth/(getUserUseGoodsTypeV2|checkUserAndLoginRead)),script-path=https://cdn.jsdelivr.net/gh/smartershining/ft-caixin@be0a28ddd556d31793f769fc8705409ce6f7e099/v7/caixin-auth.js,requires-body=1,max-size=262144,timeout=10
 
 # 文章正文：Worker 取全文需要 8~24 秒，这里给到 30 秒脚本超时 / 40 秒请求超时
-财新文章正文 = type=http-response,pattern=^https?://mappsv5\.caixin\.com/articlev5/,script-path=https://cdn.jsdelivr.net/gh/smartershining/ft-caixin@8bd547f1b4f59edd8d5ebd43d0a6ebbf679aa751/caixin-article.js,requires-body=1,max-size=2097152,timeout=40
+财新文章正文 = type=http-response,pattern=^https?://mappsv5\.caixin\.com/articlev5/,script-path=https://cdn.jsdelivr.net/gh/smartershining/ft-caixin@be0a28ddd556d31793f769fc8705409ce6f7e099/v7/caixin-article.js,requires-body=1,max-size=2097152,timeout=40
 
-财新mini正文 = type=http-response,pattern=^https?://mini\.caixin\.com/,script-path=https://cdn.jsdelivr.net/gh/smartershining/ft-caixin@8bd547f1b4f59edd8d5ebd43d0a6ebbf679aa751/caixin-article.js,requires-body=1,max-size=2097152,timeout=40
+财新mini正文 = type=http-response,pattern=^https?://mini\.caixin\.com/,script-path=https://cdn.jsdelivr.net/gh/smartershining/ft-caixin@be0a28ddd556d31793f769fc8705409ce6f7e099/v7/caixin-article.js,requires-body=1,max-size=2097152,timeout=40
 
 # 专题/活动页付费墙
-财新专题 = type=http-response,pattern=^https?://deepview-dynamic\.caixin\.com/api/topic/config/(event|topic)/,script-path=https://cdn.jsdelivr.net/gh/smartershining/ft-caixin@8bd547f1b4f59edd8d5ebd43d0a6ebbf679aa751/caixin-deepview.js,requires-body=1,max-size=262144,timeout=10
+财新专题 = type=http-response,pattern=^https?://deepview-dynamic\.caixin\.com/api/topic/config/(event|topic)/,script-path=https://cdn.jsdelivr.net/gh/smartershining/ft-caixin@be0a28ddd556d31793f769fc8705409ce6f7e099/v7/caixin-deepview.js,requires-body=1,max-size=262144,timeout=10
 
 [URL Rewrite]
 # 财新去广告
