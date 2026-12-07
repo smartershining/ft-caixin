@@ -31,7 +31,7 @@ if (typeof arg === 'string') {
 
 var WORKER = arg.caixin_worker || 'https://caixin-surge.pages.dev/api?fmt=json&url=';
 var MINLEN = parseInt(arg.caixin_minlen, 10) || 1200;
-var TIMEOUT = 8;
+var TIMEOUT = 30;
 
 var req = (typeof $request !== 'undefined' && $request) ? $request : {};
 var resp = (typeof $response !== 'undefined' && $response) ? $response : {};
