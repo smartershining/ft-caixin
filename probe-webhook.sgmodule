@@ -1,0 +1,23 @@
+#!name=财新MITM回报探针
+#!desc=两条独立探针：①脚本命中上报 ②URL 重定向上报。用于在电脑端确认 MITM 是否接管
+#!category=诊断
+
+# ────────────────────────────────────────────────────────────
+# 探针 A（脚本）：财新域名被接管 → 脚本执行 → 上报 webhook + 弹通知
+# 探针 B（重写）：广告配置请求被 302 到 webhook → 不依赖任何脚本
+#
+# 判读：
+#   A 有记录            → MITM + 脚本都正常，问题在业务脚本逻辑
+#   B 有记录、A 没有    → MITM 正常，脚本没下载/没执行
+#   A B 都没有          → MITM 完全没接管，或本模块没生效
+# ────────────────────────────────────────────────────────────
+
+[Script]
+财新探针A = type=http-request,pattern=^https?://(gateway|mappsv5|mini|deepview-dynamic)\.caixin\.com/,script-path=https://cdn.jsdelivr.net/gh/smartershining/ft-caixin@v3/probe-webhook.js,timeout=5
+
+[URL Rewrite]
+# 探针 B：不依赖脚本，只要 MITM 接管就会被重定向到 webhook
+^https?://mappsv5\.caixin\.com/channelv5/article_ad_ios_info\.json url 302 https://webhook.site/f8827f69-c201-438a-8023-55b0000800ea
+
+[MITM]
+hostname = gateway.caixin.com, mappsv5.caixin.com, mini.caixin.com, deepview-dynamic.caixin.com
