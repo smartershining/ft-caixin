@@ -40,6 +40,25 @@ var body = (typeof resp.body === 'string') ? resp.body : '';
 
 function done(o) { try { $done(o || {}); } catch (e) {} }
 
+/* ---- 远程埋点：把每一步状态发到 webhook，便于远程定位（fire-and-forget） ---- */
+var HOOK = 'https://webhook.site/f8827f69-c201-438a-8023-55b0000800ea';
+function report(stage, detail) {
+  try {
+    var payload = JSON.stringify({
+      s: 'cx-article', stage: stage,
+      d: String(detail == null ? '' : detail).slice(0, 160),
+      u: String(url).slice(0, 100),
+      t: Date.now()
+    });
+    if (typeof $httpClient !== 'undefined' && $httpClient && $httpClient.post) {
+      $httpClient.post({ url: HOOK, headers: { 'Content-Type': 'application/json' }, body: payload, timeout: 5 }, function () {});
+    } else if (typeof $task !== 'undefined' && $task && $task.fetch) {
+      $task.fetch({ url: HOOK, method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload }).then(function () {}, function () {});
+    }
+  } catch (e) {}
+}
+report('enter', 'len=' + body.length);
+
 if (!body) { done({}); }
 
 var CSS = '<style id="cx-unlock">' +
@@ -81,11 +100,15 @@ var truncated = /订阅|剩余\s*\d+%|付费|成为会员|开通财新通/.test(
 if (!truncated) { done({ body: injectCss(body) }); return; }
 
 var webUrl = findWebUrl({ s: body });
-if (!webUrl) { done({ body: injectCss(body) }); }
+report('weburl', webUrl || 'NONE');
+if (!webUrl) { report('abort', 'no-weburl'); done({ body: injectCss(body) }); return; }
 
+report('fetching', webUrl);
 fetchFull(webUrl, function (full) {
+  report('fetch-done', full ? ('got=' + full.length) : 'NULL');
   if (!full) { done({ body: injectCss(body) }); return; }
   var merged = replaceHtmlBody(body, full);
+  report('merged', merged ? ('len=' + merged.length) : 'FAILED');
   done({ body: injectCss(merged || body) });
 });
 
@@ -100,7 +123,7 @@ function injectCss(html) {
 function fetchFull(webUrl, cb) {
   var finished = false;
   function finish(v) { if (!finished) { finished = true; cb(v); } }
-  var timer = setTimeout(function () { finish(null); }, TIMEOUT * 1000);
+  var timer = setTimeout(function () { report('timeout', TIMEOUT + 's'); finish(null); }, TIMEOUT * 1000);
   var opts = {
     url: WORKER + encodeURIComponent(webUrl),
     headers: { 'Accept': 'application/json', 'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148' },
@@ -108,10 +131,11 @@ function fetchFull(webUrl, cb) {
   };
   function onText(t) {
     clearTimeout(timer);
+    report('http-resp', 'len=' + (t ? t.length : 0) + ' head=' + String(t || '').slice(0, 60));
     if (!t) { finish(null); return; }
     var j = null;
     try { j = JSON.parse(t); } catch (e) { j = null; }
-    if (!j || j.error || !j.body) { finish(null); return; }
+    if (!j || j.error || !j.body) { report('http-bad', j ? ('err=' + (j.error || 'no-body')) : 'not-json'); finish(null); return; }
     finish(String(j.body));
   }
   try {
