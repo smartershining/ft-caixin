@@ -1,0 +1,188 @@
+/**************************************************************
+ * FT中文网 全文解锁（本地版 / 不依赖任何第三方 Worker）
+ * 适配: Shadowrocket / Surge / Loon / Stash / Egern / Quantumult X
+ * 更新: 2026-12-07
+ *
+ * 处理三类请求（缺一不可，旧配置只做了第 1 类，所以"很多地方不生效"）：
+ *   1) index.php/jsapi/paywall、index.php/jsapi/mobile/verify
+ *      -> 伪造 premium 订阅态（客户端会员判定）
+ *   2) index.php/jsapi/get_story_more_info/{id}
+ *      -> paywall=0、accessright=1（官方 App 的正文/权限接口）
+ *   3) story/{id}  （www / big5 / cloudfront 任意 host）
+ *      -> 服务端把正文截断成"您已阅读 17%"，这里用
+ *         danla2f5eudt1.cloudfront.net/story/{id}?webview=ftcapp&bodyonly=yes
+ *         取回完整正文并回填。该接口实测无需登录即可拿到全文。
+ *
+ * 设计原则：快速失败、绝不挂起。任何异常都原样放行。
+ **************************************************************/
+
+var PREMIUM = {
+  paywall: 0,
+  premium: 1,
+  expire: '4092599349',
+  standard: 1,
+  v: 2099,
+  campaign_code: '',
+  latest_duration: 'yearly',
+  addon: 1
+};
+
+var FULL_HOST = 'https://danla2f5eudt1.cloudfront.net';
+var TIMEOUT = 6; // 秒；超过就放弃，直接放行原页面
+
+var req = (typeof $request !== 'undefined' && $request) ? $request : {};
+var resp = (typeof $response !== 'undefined' && $response) ? $response : {};
+var url = req.url ? String(req.url) : '';
+var body = (typeof resp.body === 'string') ? resp.body : '';
+
+function done(o) {
+  try { $done(o || {}); } catch (e) {}
+}
+
+function safeJson(s) {
+  try { return JSON.parse(s); } catch (e) { return null; }
+}
+
+function isObj(v) {
+  return v !== null && typeof v === 'object' && !Array.isArray(v);
+}
+
+/* ---------- 1. 会员态接口 ---------- */
+if (/\/index\.php\/jsapi\/(paywall|mobile\/verify)/i.test(url)) {
+  var d = safeJson(body);
+  if (isObj(d)) {
+    for (var k in PREMIUM) d[k] = PREMIUM[k];
+    done({ body: JSON.stringify(d) });
+  } else {
+    // 未登录时服务端返回 401 {"message":"User not logged in",...}
+    done({ body: JSON.stringify(PREMIUM) });
+  }
+  return;
+}
+
+/* ---------- 2. 正文/权限接口 ---------- */
+if (/\/index\.php\/jsapi\/get_story_more_info/i.test(url)) {
+  if (!body) { done({}); return; }
+  var o = safeJson(body);
+  if (isObj(o)) {
+    o.paywall = 0;
+    o.accessright = '1';
+    o.premium = 1;
+    done({ body: JSON.stringify(o) });
+  } else {
+    // 非 JSON（429 / 纯文本）时用字符串替换兜底
+    var nb = body
+      .replace(/"paywall"\s*:\s*\d+/g, '"paywall":0')
+      .replace(/"accessright"\s*:\s*"?\d+"?/g, '"accessright":"1"');
+    done({ body: nb });
+  }
+  return;
+}
+
+/* ---------- 3. 文章页正文回填 ---------- */
+var mStory = url.match(/\/story\/(\d+)/i);
+if (mStory && body) {
+  // 防递归：脚本自己发出去的 bodyonly 请求如果也被客户端拦截，直接放行
+  if (/bodyonly=yes/i.test(url)) { done({}); return; }
+  // 没被截断就别多跑一趟网络
+  if (body.indexOf('您已阅读') === -1 && body.indexOf('subscribe-lock-container') === -1) {
+    done({});
+    return;
+  }
+  var id = mStory[1];
+  var target = FULL_HOST + '/story/' + id + '?webview=ftcapp&bodyonly=yes';
+
+  httpGet(target, function (full) {
+    if (!full) { done({ body: stripLock(body) }); return; }
+    var merged = mergeBody(body, full);
+    done({ body: merged || stripLock(body) });
+  });
+  return;
+}
+
+done({});
+
+/* ================= 工具函数 ================= */
+
+function httpGet(target, cb) {
+  var finished = false;
+  function finish(v) {
+    if (finished) return;
+    finished = true;
+    cb(v);
+  }
+  var timer = setTimeout(function () { finish(null); }, TIMEOUT * 1000);
+  var opts = {
+    url: target,
+    headers: {
+      'User-Agent': (req.headers && (req.headers['User-Agent'] || req.headers['user-agent'])) ||
+        'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
+      'Accept': 'text/html,application/xhtml+xml'
+    },
+    timeout: TIMEOUT
+  };
+  try {
+    if (typeof $httpClient !== 'undefined' && $httpClient && $httpClient.get) {
+      // Surge / Loon / Shadowrocket / Stash / Egern
+      $httpClient.get(opts, function (err, r, data) {
+        clearTimeout(timer);
+        if (err) { finish(null); return; }
+        var text = (typeof data === 'string') ? data : (typeof r === 'string' ? r : '');
+        if (!text && r && typeof r.body === 'string') text = r.body;
+        finish(text || null);
+      });
+    } else if (typeof $task !== 'undefined' && $task && $task.fetch) {
+      // Quantumult X
+      $task.fetch(opts).then(function (r) {
+        clearTimeout(timer);
+        finish((r && r.body) || null);
+      }, function () { clearTimeout(timer); finish(null); });
+    } else {
+      clearTimeout(timer);
+      finish(null);
+    }
+  } catch (e) {
+    clearTimeout(timer);
+    finish(null);
+  }
+}
+
+// 取出 <div id="story-body-container"> 的内部 HTML（按 div 配平，不依赖正则贪婪）
+function sliceContainer(html, marker) {
+  var i = html.indexOf(marker);
+  if (i < 0) return null;
+  var openEnd = html.indexOf('>', i);
+  if (openEnd < 0) return null;
+  var depth = 1;
+  var pos = openEnd + 1;
+  var re = /<div\b|<\/div\s*>/gi;
+  re.lastIndex = pos;
+  var m;
+  while ((m = re.exec(html)) !== null) {
+    if (m[0].charAt(1) === '/') depth--; else depth++;
+    if (depth === 0) {
+      return { open: openEnd + 1, close: m.index, inner: html.slice(openEnd + 1, m.index) };
+    }
+  }
+  return null;
+}
+
+function mergeBody(orig, full) {
+  var src = sliceContainer(full, 'id="story-body-container"');
+  if (!src) return null;
+  var dst = sliceContainer(orig, 'id="story-body-container"');
+  if (!dst) return null;
+  var out = orig.slice(0, dst.open) + src.inner + orig.slice(dst.close);
+  return stripLock(out);
+}
+
+function stripLock(html) {
+  var css = '<style id="ft-unlock">' +
+    '.subscribe-lock-container,.clearfloat,#paywall,.paywall-gate{display:none!important}' +
+    '</style>';
+  var out = html
+    .replace(/<div class="subscribe-lock-container">[\s\S]*?<div class="subscribe-btn">[\s\S]*?<\/div>\s*<\/div>/i, '')
+    .replace(/<div class="clearfloat">[\s\S]*?<\/div>/i, '');
+  if (out.indexOf('</head>') > -1) return out.replace('</head>', css + '</head>');
+  return out + css;
+}
