@@ -1,6 +1,6 @@
 const fs = require('fs');
 const vm = require('vm');
-const src = fs.readFileSync('/tmp/v10/ft-unlock.js', 'utf8');
+const src = fs.readFileSync(require('path').join(__dirname, 'ft-unlock.js'), 'utf8');
 
 function run({ url, body, fullHtml }) {
   return new Promise((resolve) => {
