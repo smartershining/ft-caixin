@@ -1,0 +1,28 @@
+#!name=FT 诊断（脚本是否触发）
+#!desc=只做诊断：FT 的三个改写点每次命中都发一条本地通知，用来对比两台手机上脚本到底跑没跑。诊断完请停用本模块
+#!author=local rebuild
+#!category=诊断
+
+# ════════════════════════════════════════════════════════════
+# 用法：小火箭 → 配置 → 模块 → + → 粘贴本模块 raw URL → 启用
+#       启用前先停用 media-unlock* 模块（脚本同名会互相覆盖）
+#       然后打开一篇 FT 文章，看小火箭的通知：
+#   没有通知            → 脚本根本没触发：证书没装/没信任、HTTPS 解密没开、
+#                         模块没启用、或当前配置不是启用模块的那个
+#   paywall signed=1    → 脚本跑了，响应带 Ed25519 签名（App 355+），
+#                         脚本按设计放行，不再改会员态；正文靠 story 回填
+#   paywall signed=0    → 脚本跑了，响应无签名，会员态改写生效
+#   story truncated=1   → 文章页被截断，开始回填
+#   story backfill=ok   → 全文回填成功
+#   story backfill=FAIL → 回填失败：看是网络太慢（15s 超时）还是结构变了
+# ════════════════════════════════════════════════════════════
+
+[Script]
+FT会员态-DIAG = type=http-response,pattern=^https?://[^/]+/index\.php/jsapi/(paywall|mobile/verify),script-path=https://gist.githubusercontent.com/smartershining/3f5bef3eadcbf330b815040c6f8bb66d/raw/c24ec541eff9ca1730cda0ebafeef0f5974a5fcf/ft-diag.js,requires-body=1,max-size=1048576,timeout=15
+FT正文接口-DIAG = type=http-response,pattern=^https?://[^/]+/index\.php/jsapi/get_story_more_info,script-path=https://gist.githubusercontent.com/smartershining/3f5bef3eadcbf330b815040c6f8bb66d/raw/c24ec541eff9ca1730cda0ebafeef0f5974a5fcf/ft-diag.js,requires-body=1,max-size=1048576,timeout=15
+FT文章页-DIAG = type=http-response,pattern=^https?://(www|big5)\.ftchinese\.com/story/[0-9]+,script-path=https://gist.githubusercontent.com/smartershining/3f5bef3eadcbf330b815040c6f8bb66d/raw/c24ec541eff9ca1730cda0ebafeef0f5974a5fcf/ft-diag.js,requires-body=1,max-size=2097152,timeout=20
+FT文章页CDN-DIAG = type=http-response,pattern=^https?://[a-z0-9]+\.cloudfront\.net/story/[0-9]+,script-path=https://gist.githubusercontent.com/smartershining/3f5bef3eadcbf330b815040c6f8bb66d/raw/c24ec541eff9ca1730cda0ebafeef0f5974a5fcf/ft-diag.js,requires-body=1,max-size=2097152,timeout=20
+FT文章页App-DIAG = type=http-response,pattern=^https?://app003\.ftmailbox\.com/+story/[0-9]+,script-path=https://gist.githubusercontent.com/smartershining/3f5bef3eadcbf330b815040c6f8bb66d/raw/c24ec541eff9ca1730cda0ebafeef0f5974a5fcf/ft-diag.js,requires-body=1,max-size=2097152,timeout=20
+
+[MITM]
+hostname = %APPEND% www.ftchinese.com, big5.ftchinese.com, *.cloudfront.net, app003.ftmailbox.com
