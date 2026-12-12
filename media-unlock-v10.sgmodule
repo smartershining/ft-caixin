@@ -1,0 +1,78 @@
+#!name=媒体解锁 V10 · FT中文网 + 财新 + 读库
+#!desc=FT 全文解锁 + 财新会员/正文/专题解锁 + 读库付费解锁 + 财新去广告。以模块方式注入，配合小火箭默认配置使用（V10：签名响应不再改写 + 通配 cloudfront + 回填 15s）
+#!author=local rebuild
+#!category=解锁
+
+# ════════════════════════════════════════════════════════════
+# 安装：小火箭 → 配置 → 模块 → 右上角 + → 粘贴本模块 raw URL → 下载并启用
+# 启用前请先停用旧的 media-unlock 模块：两者脚本同名，同时启用会互相覆盖。
+# 依赖：当前配置需开启 HTTPS 解密并信任证书（hostname 会自动并入）。
+#
+# 本版 = media-unlock 的逐行升级（不是配置文件改名），保留其全部生效要素：
+#   1) FT App 文章页 app003.ftmailbox.com（旧版有、ft-caixin-v8 漏了 → App 内完全不生效）
+#   2) 读库 duku-x.js + DOMAIN-SUFFIX,duku.cn,DIRECT + service.duku.cn/*.duku.cn 的 MITM
+#   3) 7 条广告拦截（含 entities.caixin.com 两条，ft-caixin-v8 只有 5 条）
+#   4) %APPEND% 的 MITM 写法（旧版已验证可用）
+# 升级点：
+#   5) 财新会员权限扩到 userAuth/getUserUseGoodsTypeV2、checkUserAndLoginRead 与 purchase/ 已购文章
+#   6) 财新正文请求超时 12s → 40s（Worker 取全文实测 8~24s，12s 会放弃 → 只注入 CSS、正文没换）
+#   7) 脚本换成 v8- 前缀（内容同旧脚本，仅换名绕开小火箭按 URL 的脚本缓存）
+#
+# V9 相对 V8 的三处优化：
+#   8) FT 全文回填超时 6s → 15s（移动网络实测 8~12s，6s 会把成功请求误判为失败，
+#      现象是"付费墙没了但正文还是 17%"）
+#   9) FT 回填请求固定浏览器 UA，不再透传 FT App 的 UA（App UA 可能让 CDN 返回
+#      没有 story-body-container 的结构，导致只注入 CSS、正文不换）
+#  10) 移除 caixin-article / caixin-auth 里发往 webhook.site 的调试埋点：
+#      每个请求少一次外部调用，URL 与状态不再外泄
+#
+# V10 修复 FT App 355+ 的签名校验（弹窗：验证失败 / reason: Signature mismatch /
+#   "您的手机可能存在严重的网络风险"）：
+#  11) paywall、mobile/verify、get_story_more_info 的响应一旦带 Ed25519 签名
+#      （alg/kid/sig 或 JWT），脚本原样放行，不再改任何字段——改字段必然签名不符。
+#      会员态伪装在这条链路上已不可行，正文改由文章页 HTML 回填承担。
+#  12) cloudfront 通配：FT 会轮换随机子域（如 dqbam2jv6gg9m.cloudfront.net），
+#      枚举必然漏；MITM 与 story 页规则都改成 *.cloudfront.net 通配。
+#      代价：所有 cloudfront 流量都会走解密，证书固定的第三方 App 可能受影响；
+#      只想最小化时把 MITM 的 *.cloudfront.net 换回显式域名列表。
+# ════════════════════════════════════════════════════════════
+
+[Script]
+# ==================== FT中文网 ====================
+FT会员态 = type=http-response,pattern=^https?://[^/]+/index\.php/jsapi/(paywall|mobile/verify),script-path=https://gist.githubusercontent.com/smartershining/3f5bef3eadcbf330b815040c6f8bb66d/raw/v10-ft-unlock.js,requires-body=1,max-size=1048576,timeout=10
+FT正文接口 = type=http-response,pattern=^https?://[^/]+/index\.php/jsapi/get_story_more_info,script-path=https://gist.githubusercontent.com/smartershining/3f5bef3eadcbf330b815040c6f8bb66d/raw/v10-ft-unlock.js,requires-body=1,max-size=1048576,timeout=10
+FT文章页 = type=http-response,pattern=^https?://(www|big5)\.ftchinese\.com/story/[0-9]+,script-path=https://gist.githubusercontent.com/smartershining/3f5bef3eadcbf330b815040c6f8bb66d/raw/v10-ft-unlock.js,requires-body=1,max-size=2097152,timeout=15
+FT文章页CDN = type=http-response,pattern=^https?://[a-z0-9]+\.cloudfront\.net/story/[0-9]+,script-path=https://gist.githubusercontent.com/smartershining/3f5bef3eadcbf330b815040c6f8bb66d/raw/v10-ft-unlock.js,requires-body=1,max-size=2097152,timeout=15
+FT文章页App = type=http-response,pattern=^https?://app003\.ftmailbox\.com/+story/[0-9]+,script-path=https://gist.githubusercontent.com/smartershining/3f5bef3eadcbf330b815040c6f8bb66d/raw/v10-ft-unlock.js,requires-body=1,max-size=2097152,timeout=15
+
+# ==================== 财新 ====================
+# 会员权限：validate / newValidate / 音频 / 已购商品 / 登录态 / 已购文章
+财新会员权限 = type=http-response,pattern=^https?://gateway\.caixin\.com/api/(app-api/(auth/(validate|newValidate|validateAudioAuth|checkAuth)|userAuth/(getUserUseGoodsTypeV2|checkUserAndLoginRead))|purchase/(user/getUserPowerArticlesV2|auth/findUseAuthCodeByUser)),script-path=https://gist.githubusercontent.com/smartershining/3f5bef3eadcbf330b815040c6f8bb66d/raw/v10-caixin-auth.js,requires-body=1,max-size=262144,timeout=10
+# 正文：Worker 取全文 8~24 秒，超时给到 40 秒，否则只剩 CSS 注入
+财新文章正文 = type=http-response,pattern=^https?://mappsv5\.caixin\.com/articlev5/,script-path=https://gist.githubusercontent.com/smartershining/3f5bef3eadcbf330b815040c6f8bb66d/raw/v10-caixin-article.js,requires-body=1,max-size=2097152,timeout=40
+财新mini正文 = type=http-response,pattern=^https?://mini\.caixin\.com/,script-path=https://gist.githubusercontent.com/smartershining/3f5bef3eadcbf330b815040c6f8bb66d/raw/v10-caixin-article.js,requires-body=1,max-size=2097152,timeout=40
+财新专题 = type=http-response,pattern=^https?://deepview-dynamic\.caixin\.com/api/topic/config/(event|topic)/,script-path=https://gist.githubusercontent.com/smartershining/3f5bef3eadcbf330b815040c6f8bb66d/raw/v10-caixin-deepview.js,requires-body=1,max-size=262144,timeout=10
+
+# ==================== 读库 ====================
+# mode=probe 摸字段名；mode=normal 常规；mode=aggressive 连身份字段和错误信封一起改
+读库解锁 = type=http-response,pattern=^https?://service\.duku\.cn/(api|h5)/,script-path=https://gist.githubusercontent.com/smartershining/3f5bef3eadcbf330b815040c6f8bb66d/raw/duku-x.js,requires-body=1,max-size=2097152,timeout=8
+# 摸真实字段名时把下面这行启用（并临时禁用上一行），手机上会弹通知列出所有字段
+# 读库探测 = type=http-response,pattern=^https?://service\.duku\.cn/api/v1/duku/,script-path=https://gist.githubusercontent.com/smartershining/3f5bef3eadcbf330b815040c6f8bb66d/raw/duku-unlock-v4.js,requires-body=1,max-size=2097152,timeout=8,argument=mode=probe&notify=1
+
+[Rule]
+# 读库直连：MITM 解密照旧（解锁不变），上游直连国内服务器，省掉绕道东京的延迟
+DOMAIN-SUFFIX,duku.cn,DIRECT
+DOMAIN,gg.caixin.com,REJECT
+DOMAIN,dolphin.caixin.com,REJECT
+
+[URL Rewrite]
+^https?://cxdata\.caixin\.com/api/dataplus/stkData/list url reject-dict
+^https?://gateway\.caixin\.com/api/app-api/search/getkeyword url reject-dict
+^https?://gateway\.caixin\.com/api/app-api/caixinminiapp/appinfo url reject-dict
+^https?://gateway\.caixin\.com/api/app-api/articlesHotRecommend/getHotRecommendArticles url reject-dict
+^https?://www\.caixin\.com/ai/question url reject-dict
+^https?://(msgapi|mappsv5|gateway|entities)\.caixin\.com/(msg_api/annmsg/annlist|channelv5/article_ad_ios_info\.json) url reject-dict
+^https?://(msgapi|mappsv5|gateway|entities)\.caixin\.com/(api/app-api/cxAdInfo/selectIndexAdInfo|api/public/recommendNews) url reject-dict
+
+[MITM]
+hostname = %APPEND% www.ftchinese.com, big5.ftchinese.com, *.cloudfront.net, danla2f5eudt1.cloudfront.net, d37m993yiqhccr.cloudfront.net, d2e90etfgpidmd.cloudfront.net, app003.ftmailbox.com, gateway.caixin.com, mappsv5.caixin.com, mini.caixin.com, deepview-dynamic.caixin.com, msgapi.caixin.com, entities.caixin.com, cxdata.caixin.com, www.caixin.com, service.duku.cn, *.duku.cn
