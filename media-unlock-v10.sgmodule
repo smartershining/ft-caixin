@@ -35,23 +35,25 @@
 #      枚举必然漏；MITM 与 story 页规则都改成 *.cloudfront.net 通配。
 #      代价：所有 cloudfront 流量都会走解密，证书固定的第三方 App 可能受影响；
 #      只想最小化时把 MITM 的 *.cloudfront.net 换回显式域名列表。
+#  13) 脚本 URL 固定到 gist 提交 61179f85：不可变地址，避免 raw 路径被 CDN
+#      负缓存（新建文件后未固定的 raw URL 可能短时间返回 404）。
 # ════════════════════════════════════════════════════════════
 
 [Script]
 # ==================== FT中文网 ====================
-FT会员态 = type=http-response,pattern=^https?://[^/]+/index\.php/jsapi/(paywall|mobile/verify),script-path=https://gist.githubusercontent.com/smartershining/3f5bef3eadcbf330b815040c6f8bb66d/raw/v10-ft-unlock.js,requires-body=1,max-size=1048576,timeout=10
-FT正文接口 = type=http-response,pattern=^https?://[^/]+/index\.php/jsapi/get_story_more_info,script-path=https://gist.githubusercontent.com/smartershining/3f5bef3eadcbf330b815040c6f8bb66d/raw/v10-ft-unlock.js,requires-body=1,max-size=1048576,timeout=10
-FT文章页 = type=http-response,pattern=^https?://(www|big5)\.ftchinese\.com/story/[0-9]+,script-path=https://gist.githubusercontent.com/smartershining/3f5bef3eadcbf330b815040c6f8bb66d/raw/v10-ft-unlock.js,requires-body=1,max-size=2097152,timeout=15
-FT文章页CDN = type=http-response,pattern=^https?://[a-z0-9]+\.cloudfront\.net/story/[0-9]+,script-path=https://gist.githubusercontent.com/smartershining/3f5bef3eadcbf330b815040c6f8bb66d/raw/v10-ft-unlock.js,requires-body=1,max-size=2097152,timeout=15
-FT文章页App = type=http-response,pattern=^https?://app003\.ftmailbox\.com/+story/[0-9]+,script-path=https://gist.githubusercontent.com/smartershining/3f5bef3eadcbf330b815040c6f8bb66d/raw/v10-ft-unlock.js,requires-body=1,max-size=2097152,timeout=15
+FT会员态 = type=http-response,pattern=^https?://[^/]+/index\.php/jsapi/(paywall|mobile/verify),script-path=https://gist.githubusercontent.com/smartershining/3f5bef3eadcbf330b815040c6f8bb66d/raw/61179f8518f3f9eb3267a18da53ac8e3e89a0695/v10-ft-unlock.js,requires-body=1,max-size=1048576,timeout=10
+FT正文接口 = type=http-response,pattern=^https?://[^/]+/index\.php/jsapi/get_story_more_info,script-path=https://gist.githubusercontent.com/smartershining/3f5bef3eadcbf330b815040c6f8bb66d/raw/61179f8518f3f9eb3267a18da53ac8e3e89a0695/v10-ft-unlock.js,requires-body=1,max-size=1048576,timeout=10
+FT文章页 = type=http-response,pattern=^https?://(www|big5)\.ftchinese\.com/story/[0-9]+,script-path=https://gist.githubusercontent.com/smartershining/3f5bef3eadcbf330b815040c6f8bb66d/raw/61179f8518f3f9eb3267a18da53ac8e3e89a0695/v10-ft-unlock.js,requires-body=1,max-size=2097152,timeout=15
+FT文章页CDN = type=http-response,pattern=^https?://[a-z0-9]+\.cloudfront\.net/story/[0-9]+,script-path=https://gist.githubusercontent.com/smartershining/3f5bef3eadcbf330b815040c6f8bb66d/raw/61179f8518f3f9eb3267a18da53ac8e3e89a0695/v10-ft-unlock.js,requires-body=1,max-size=2097152,timeout=15
+FT文章页App = type=http-response,pattern=^https?://app003\.ftmailbox\.com/+story/[0-9]+,script-path=https://gist.githubusercontent.com/smartershining/3f5bef3eadcbf330b815040c6f8bb66d/raw/61179f8518f3f9eb3267a18da53ac8e3e89a0695/v10-ft-unlock.js,requires-body=1,max-size=2097152,timeout=15
 
 # ==================== 财新 ====================
 # 会员权限：validate / newValidate / 音频 / 已购商品 / 登录态 / 已购文章
-财新会员权限 = type=http-response,pattern=^https?://gateway\.caixin\.com/api/(app-api/(auth/(validate|newValidate|validateAudioAuth|checkAuth)|userAuth/(getUserUseGoodsTypeV2|checkUserAndLoginRead))|purchase/(user/getUserPowerArticlesV2|auth/findUseAuthCodeByUser)),script-path=https://gist.githubusercontent.com/smartershining/3f5bef3eadcbf330b815040c6f8bb66d/raw/v10-caixin-auth.js,requires-body=1,max-size=262144,timeout=10
+财新会员权限 = type=http-response,pattern=^https?://gateway\.caixin\.com/api/(app-api/(auth/(validate|newValidate|validateAudioAuth|checkAuth)|userAuth/(getUserUseGoodsTypeV2|checkUserAndLoginRead))|purchase/(user/getUserPowerArticlesV2|auth/findUseAuthCodeByUser)),script-path=https://gist.githubusercontent.com/smartershining/3f5bef3eadcbf330b815040c6f8bb66d/raw/61179f8518f3f9eb3267a18da53ac8e3e89a0695/v10-caixin-auth.js,requires-body=1,max-size=262144,timeout=10
 # 正文：Worker 取全文 8~24 秒，超时给到 40 秒，否则只剩 CSS 注入
-财新文章正文 = type=http-response,pattern=^https?://mappsv5\.caixin\.com/articlev5/,script-path=https://gist.githubusercontent.com/smartershining/3f5bef3eadcbf330b815040c6f8bb66d/raw/v10-caixin-article.js,requires-body=1,max-size=2097152,timeout=40
-财新mini正文 = type=http-response,pattern=^https?://mini\.caixin\.com/,script-path=https://gist.githubusercontent.com/smartershining/3f5bef3eadcbf330b815040c6f8bb66d/raw/v10-caixin-article.js,requires-body=1,max-size=2097152,timeout=40
-财新专题 = type=http-response,pattern=^https?://deepview-dynamic\.caixin\.com/api/topic/config/(event|topic)/,script-path=https://gist.githubusercontent.com/smartershining/3f5bef3eadcbf330b815040c6f8bb66d/raw/v10-caixin-deepview.js,requires-body=1,max-size=262144,timeout=10
+财新文章正文 = type=http-response,pattern=^https?://mappsv5\.caixin\.com/articlev5/,script-path=https://gist.githubusercontent.com/smartershining/3f5bef3eadcbf330b815040c6f8bb66d/raw/61179f8518f3f9eb3267a18da53ac8e3e89a0695/v10-caixin-article.js,requires-body=1,max-size=2097152,timeout=40
+财新mini正文 = type=http-response,pattern=^https?://mini\.caixin\.com/,script-path=https://gist.githubusercontent.com/smartershining/3f5bef3eadcbf330b815040c6f8bb66d/raw/61179f8518f3f9eb3267a18da53ac8e3e89a0695/v10-caixin-article.js,requires-body=1,max-size=2097152,timeout=40
+财新专题 = type=http-response,pattern=^https?://deepview-dynamic\.caixin\.com/api/topic/config/(event|topic)/,script-path=https://gist.githubusercontent.com/smartershining/3f5bef3eadcbf330b815040c6f8bb66d/raw/61179f8518f3f9eb3267a18da53ac8e3e89a0695/v10-caixin-deepview.js,requires-body=1,max-size=262144,timeout=10
 
 # ==================== 读库 ====================
 # mode=probe 摸字段名；mode=normal 常规；mode=aggressive 连身份字段和错误信封一起改
