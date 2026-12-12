@@ -1,0 +1,26 @@
+#!name=FT 探针（只读诊断，不改任何东西）
+#!desc=记录 FT 的请求 URL、响应长度、是否含签名、顶层键名。用来定位两台手机到底差在哪一层。诊断完请停用
+#!author=local rebuild
+#!category=诊断
+
+# ════════════════════════════════════════════════════════════
+# 用法：先停用 media-unlock* 与 ft-diag 模块，再启用本模块
+#       打开同一篇 FT 文章，把小火箭通知截图给我
+# 通知含义：
+#   FT REQ: ...            收到的请求（能列出 App 实际调了哪些接口）
+#   FT RESP: len=... sig=1 响应带签名特征（alg/kid/sig）→ 改它必然 mismatch
+#   FT RESP: len=... sig=0 响应无签名 → 可以安全改写
+#   jwt=1                  响应里含 JWT（签名覆盖整个 payload）
+#   键名列表                响应的顶层字段，用来判断正文在哪一层
+# ════════════════════════════════════════════════════════════
+
+[Script]
+PROBE-REQ = type=http-request,pattern=^https?://([^/]*\.)?(ftchinese\.com|ftmailbox\.com|cloudfront\.net)/,script-path=https://gist.githubusercontent.com/smartershining/3f5bef3eadcbf330b815040c6f8bb66d/raw/6b93bc4814513a58a28f2e84633a2741667b1545/ft-probe.js,timeout=5
+PROBE-PAYWALL = type=http-response,pattern=^https?://[^/]+/index\.php/jsapi/(paywall|mobile/verify),script-path=https://gist.githubusercontent.com/smartershining/3f5bef3eadcbf330b815040c6f8bb66d/raw/6b93bc4814513a58a28f2e84633a2741667b1545/ft-probe.js,requires-body=1,max-size=1048576,timeout=10
+PROBE-INFO = type=http-response,pattern=^https?://[^/]+/index\.php/jsapi/get_story_more_info,script-path=https://gist.githubusercontent.com/smartershining/3f5bef3eadcbf330b815040c6f8bb66d/raw/6b93bc4814513a58a28f2e84633a2741667b1545/ft-probe.js,requires-body=1,max-size=1048576,timeout=10
+PROBE-STORY = type=http-response,pattern=^https?://(www|big5)\.ftchinese\.com/story/[0-9]+,script-path=https://gist.githubusercontent.com/smartershining/3f5bef3eadcbf330b815040c6f8bb66d/raw/6b93bc4814513a58a28f2e84633a2741667b1545/ft-probe.js,requires-body=1,max-size=2097152,timeout=10
+PROBE-STORY-CDN = type=http-response,pattern=^https?://[a-z0-9]+\.cloudfront\.net/story/[0-9]+,script-path=https://gist.githubusercontent.com/smartershining/3f5bef3eadcbf330b815040c6f8bb66d/raw/6b93bc4814513a58a28f2e84633a2741667b1545/ft-probe.js,requires-body=1,max-size=2097152,timeout=10
+PROBE-STORY-APP = type=http-response,pattern=^https?://app003\.ftmailbox\.com/+story/[0-9]+,script-path=https://gist.githubusercontent.com/smartershining/3f5bef3eadcbf330b815040c6f8bb66d/raw/6b93bc4814513a58a28f2e84633a2741667b1545/ft-probe.js,requires-body=1,max-size=2097152,timeout=10
+
+[MITM]
+hostname = %APPEND% www.ftchinese.com, big5.ftchinese.com, *.cloudfront.net, app003.ftmailbox.com
